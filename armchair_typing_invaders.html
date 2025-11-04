@@ -533,7 +533,7 @@
             // --- Letter Mode Variables ---
             let alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
             let letterPool = [];
-            let letterFeedbackTimeout = null;
+            // REMOVED: let letterFeedbackTimeout = null;
             
             // --- Word Mode Variables ---
             const wordList = [
@@ -696,10 +696,13 @@
                 // Add event listener for the game
                 // We remove/add to ensure it's not duplicated
                 gameInput.removeEventListener('keydown', handleInvadersWordsKeyDown);
-                gameInput.removeEventListener('keydown', handleInvadersLettersKeyDown); 
+                // gameInput.removeEventListener('keydown', handleInvadersLettersKeyDown); // This was the line causing the error
+                gameInput.removeEventListener('input', handleInvadersLettersInput); 
 
                 if (gameMode === 'letters') {
-                    gameInput.addEventListener('keydown', handleInvadersLettersKeyDown);
+                    // gameInput.addEventListener('keydown', handleInvadersLettersKeyDown); // OLD
+                    gameInput.addEventListener('input', handleInvadersLettersInput); // NEW: Use 'input' event
+                    gameInput.addEventListener('keydown', handleInvadersLettersKeyBlock); // NEW: Add key blocker
                     gameInput.maxLength = 1;
                 } else { // words
                     gameInput.addEventListener('keydown', handleInvadersWordsKeyDown);
@@ -885,22 +888,27 @@
                 fallingObjects.push(rock);
             }
 
-            // New, more responsive keydown handler for letters
-            function handleInvadersLettersKeyDown(e) {
-                const key = e.key.toUpperCase();
+            // REMOVED: handleInvadersLettersKeyDown function
+            
+            // NEW: Added handleInvadersLettersInput
+            // This new function uses the 'input' event, which is reliable on mobile.
+            function handleInvadersLettersInput(e) {
+                const typedValue = e.target.value;
+                
+                if (typedValue.length === 0) {
+                    // This happens on backspace or if the input was cleared
+                    return;
+                }
+
+                // Get the last character typed
+                const key = typedValue[typedValue.length - 1].toUpperCase();
+
+                // Clear the input field immediately
+                // This is crucial for letter mode to feel responsive
+                e.target.value = ''; 
 
                 if (key.length === 1 && key >= 'A' && key <= 'Z') {
-                    e.preventDefault();
                     
-                    // Show feedback
-                    clearTimeout(letterFeedbackTimeout);
-                    gameInput.value = key;
-                    
-                    // Set a timeout to clear *only if* the user stops typing
-                    letterFeedbackTimeout = setTimeout(() => {
-                        gameInput.value = '';
-                    }, 150); // Clear after 150ms of inactivity
-
                     totalTyped++; // Count this attempt
 
                     // Find the lowest falling letter
@@ -934,11 +942,31 @@
                         }
                     }
                     updateStats();
-                } else if (['BACKSPACE', 'DELETE', 'ARROWLEFT', 'ARROWRIGHT', 'TAB'].includes(e.code.toUpperCase())) {
-                     e.preventDefault(); // Don't allow navigation
                 }
             }
             
+            // NEW: Added handleInvadersLettersKeyBlock
+            // This blocks problematic keys (like 'Enter') in 'letters' mode.
+            function handleInvadersLettersKeyBlock(e) {
+                const key = e.key;
+
+                // Block 'Enter' from submitting (or doing anything)
+                if (key === 'Enter') {
+                    e.preventDefault();
+                    return;
+                }
+
+                // Allow Backspace (it will clear the field, triggering an 'input' event with value='')
+                if (key === 'Backspace' || key === 'Delete') {
+                    return;
+                }
+
+                // Block navigation keys
+                if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab'].includes(key)) {
+                    e.preventDefault(); 
+                }
+            }
+
             function handleInvadersWordsKeyDown(e) {
                 // This is for "Falling Words" mode
                 if (e.key === 'Enter') {
