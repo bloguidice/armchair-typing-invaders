@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Armchair Typing Invaders™</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .game-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* --- GRADIENT BUTTONS & TEXT --- */
+        .gradient-btn-red {
+            background-image: linear-gradient(to right, #ef4444, #b91c1c);
+        }
+        .gradient-btn-red:hover {
+            background-image: linear-gradient(to right, #f87171, #dc2626);
+        }
+        .gradient-btn-green {
+            background-image: linear-gradient(to right, #22c55e, #15803d);
+        }
+        .gradient-btn-green:hover {
+            background-image: linear-gradient(to right, #4ade80, #16a34a);
+        }
+        .gradient-btn-blue {
+            background-image: linear-gradient(to right, #3b82f6, #2563eb);
+        }
+        .gradient-btn-blue:hover {
+            background-image: linear-gradient(to right, #60a5fa, #3b82f6);
+        }
+
+        .gradient-text-red-h {
+            background-image: linear-gradient(to right, #ef4444, #b91c1c);
+        }
+        .gradient-text-green {
+            background-image: linear-gradient(to right, #22c55e, #15803d);
+        }
+        .gradient-text-blue {
+            background-image: linear-gradient(to right, #3b82f6, #2563eb);
+        }
+
+        /* --- GAME OBJECTS --- */
+        .falling-letter {
+            position: absolute;
+            background-color: #f3f4f6; /* gray-100 */
+            color: #1f2937; /* gray-800 */
+            padding: 0.25rem 0.6rem;
+            border-radius: 0.375rem; /* rounded-md */
+            font-weight: 700;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            font-family: 'Inter', sans-serif; /* More readable font */
+            z-index: 10; /* Appear above fire barrier */
+        }
+        
+        .falling-word {
+            position: absolute;
+            background-color: #dbeafe; /* blue-100 */
+            color: #1e40af; /* blue-800 */
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.375rem; /* rounded-md */
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            font-family: 'Inter', sans-serif; /* More readable font */
+            z-index: 10; /* Appear above fire barrier */
+        }
+        
+        .falling-rock {
+            position: absolute;
+            color: #9ca3af; /* gray-400 */
+            font-size: 1.25rem;
+            user-select: none;
+            font-family: 'Inter', sans-serif; /* More readable font */
+            z-index: 10; /* Appear above fire barrier */
+        }
+
+        /* --- FIRE BARRIER --- */
+        #fire-barrier {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 20px;
+            background: linear-gradient(90deg, #ff0000, #ff9900, #ff0000, #ff9900);
+            background-size: 200% 100%;
+            animation: fire-animation 2s linear infinite;
+            border-top: 2px solid #dc2626;
+            box-shadow: 0 -5px 15px rgba(255, 0, 0, 0.5);
+            z-index: 5; /* Below falling objects */
+        }
+        
+        @keyframes fire-animation {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        /* --- GAME MESSAGE (Speed Up) --- */
+        #game-message {
+            z-index: 20; /* On top of *everything* */
+        }
+
+        /* --- TYPING TESTER --- */
+        #typing-text-display {
+            font-family: 'Georgia', serif;
+            font-size: 1.25rem; /* 20px */
+            line-height: 2.25rem; /* 36px */
+            background-color: #f9fafb; /* gray-50 */
+            border: 1px solid #d1d5db; /* gray-300 */
+            border-radius: 0.375rem; /* rounded-md */
+            padding: 1rem;
+            overflow-y: auto;
+            height: 12rem; /* 192px */
+            user-select: none;
+            letter-spacing: 0.05em;
+        }
+
+        #typing-text-display span {
+            white-space: pre-wrap; /* Allows correct space/wrap handling */
+        }
+        
+        .char-correct {
+            color: #16a34a; /* green-600 */
+        }
+        .char-incorrect {
+            color: #dc2626; /* red-600 */
+            background-color: #fee2e2; /* red-100 */
+            text-decoration: underline;
+        }
+        .char-current {
+            background-color: #3b82f6; /* blue-500 */
+            color: #ffffff;
+            border-radius: 2px;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+    </style>
+</head>
+<body class="bg-stone-200 text-stone-900 flex items-center justify-center min-h-screen p-4">
+
+    <div class="bg-white p-4 sm:p-6 rounded-xl shadow-2xl w-full max-w-2xl">
+        
+        <!-- Main Logo and Title -->
+        <div class="flex flex-col items-center mb-4 space-y-4">
+            <img src="https://armchairarcade.com/perspectives/wp-content/uploads/2015/01/aa-logo-3181.png" alt="Armchair Arcade Logo" class="mb-2 w-48 sm:w-64 max-w-full h-auto">
+            <h1 class="text-2xl sm:text-3xl font-bold text-center" style="font-family: 'Georgia', serif;">
+                <span class="gradient-text-red-h text-transparent bg-clip-text">Armchair</span> 
+                <span class="gradient-text-green text-transparent bg-clip-text font-extrabold">Typing</span> 
+                <span class="gradient-text-blue text-transparent bg-clip-text font-extrabold">Invaders</span><sup>&trade;</sup>
+            </h1>
+        </div>
+        
+        <!-- Main Menu (Visible by Default) -->
+        <div id="main-menu" class="space-y-4">
+            
+            <!-- Game Mode Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button id="start-letters-btn" class="w-full text-white font-semibold py-3 px-4 rounded-lg shadow-md transition-all duration-150 gradient-btn-green">
+                    Start Falling Letters
+                </button>
+                <button id="start-words-btn" class="w-full text-white font-semibold py-3 px-4 rounded-lg shadow-md transition-all duration-150 gradient-btn-blue">
+                    Start Falling Words
+                </button>
+            </div>
+
+            <!-- Speed Test Section -->
+            <button id="start-speed-test-btn" class="w-full text-white font-semibold py-3 px-4 rounded-lg shadow-md transition-all duration-150 gradient-btn-red">
+                Select Time to Start Typing Speed Tester
+            </button>
+            <div id="speed-test-options" class="hidden grid grid-cols-3 sm:grid-cols-3 gap-2">
+                <button data-time="30" class="speed-test-time-btn bg-stone-200 hover:bg-stone-300 text-stone-700 font-semibold py-2 px-3 rounded-lg">30 Sec</button>
+                <button data-time="60" class="speed-test-time-btn bg-stone-200 hover:bg-stone-300 text-stone-700 font-semibold py-2 px-3 rounded-lg">1 Min</button>
+                <button data-time="90" class="speed-test-time-btn bg-stone-200 hover:bg-stone-300 text-stone-700 font-semibold py-2 px-3 rounded-lg">1 Min 30</button>
+                <button data-time="120" class="speed-test-time-btn bg-stone-200 hover:bg-stone-300 text-stone-700 font-semibold py-2 px-3 rounded-lg">2 Min</button>
+                <button data-time="150" class="speed-test-time-btn bg-stone-200 hover:bg-stone-300 text-stone-700 font-semibold py-2 px-3 rounded-lg">2 Min 30</button>
+                <button id="cancel-speed-test-btn" class="bg-gray-400 hover:bg-gray-500 text-white font-semibold py-2 px-3 rounded-lg">Cancel</button>
+            </div>
+            
+            <!-- Instructions Button -->
+            <button id="instructions-btn" class="w-full bg-gray-500 hover:bg-gray-600 text-white font-semibold py-3 px-4 rounded-lg shadow-md transition-all duration-150">
+                Instructions
+            </button>
+
+            <!-- High Scores Section -->
+            <div class="pt-4 border-t border-stone-300">
+                <h2 class="text-center text-xl font-bold mb-3 text-stone-800">Your High Scores</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    
+                    <!-- Letters Scores -->
+                    <div class="flex flex-col">
+                        <h3 class="gradient-text-green text-transparent bg-clip-text text-lg font-bold text-center">Falling Letters</h3>
+                        <div class="grid grid-cols-2 gap-2 text-center bg-green-50 p-2 rounded-lg flex-1">
+                            <div>
+                                <span class="block text-sm font-medium text-green-700">Best Score</span>
+                                <span id="hs-score-letters" class="text-xl font-bold text-green-900">0</span>
+                            </div>
+                            <div>
+                                <span class="block text-sm font-medium text-green-700">Best Acc.</span>
+                                <span id="hs-acc-letters" class="text-xl font-bold text-green-900">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Words Scores -->
+                    <div class="flex flex-col">
+                        <h3 class="gradient-text-blue text-transparent bg-clip-text text-lg font-bold text-center">Falling Words</h3>
+                        <div class="grid grid-cols-2 gap-2 text-center bg-blue-50 p-2 rounded-lg flex-1">
+                            <div>
+                                <span class="block text-sm font-medium text-blue-700">Best Score</span>
+                                <span id="hs-score-words" class="text-xl font-bold text-blue-900">0</span>
+                            </div>
+                            <div>
+                                <span class="block text-sm font-medium text-blue-700">Best Acc.</span>
+                                <span id="hs-acc-words" class="text-xl font-bold text-blue-900">0%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Speed Tester Scores -->
+                    <div class="flex flex-col">
+                        <h3 class="gradient-text-red-h text-transparent bg-clip-text text-lg font-bold text-center">Typing Speed Tester</h3>
+                        <div class="grid grid-cols-3 gap-2 text-center bg-red-50 p-2 rounded-lg flex-1">
+                            <div>
+                                <span class="block text-sm font-medium text-red-700">Best Score</span>
+                                <span id="hs-score-test" class="text-xl font-bold text-red-900">0</span>
+                            </div>
+                            <div>
+                                <span class="block text-sm font-medium text-red-700">Best WPM</span>
+                                <span id="hs-wpm-test" class="text-xl font-bold text-red-900">0</span>
+                            </div>
+                            <div>
+                                <span class="block text-sm font-medium text-red-700">Best Acc.</span>
+                                <span id="hs-acc-test" class="text-xl font-bold text-red-900">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instructions Screen (Hidden by Default) -->
+        <div id="instructions-screen" class="hidden">
+            <div id="instructions-content" class="space-y-4">
+                <h2 class="text-3xl font-bold mb-4 text-center" style="font-family: 'Georgia', serif;">Instructions</h2>
+
+                <div class="space-y-4 text-left text-base sm:text-lg">
+                    <div>
+                        <h3 class="gradient-text-green text-transparent bg-clip-text text-2xl font-bold mb-2">FALLING LETTERS</h3>
+                        <p class="text-stone-700">
+                            Type the letter as it appears to make it vanish. Letters can be typed to make them vanish in any order. Ignore the distracting "rocks." If you type a letter that's not on the screen, or a letter falls all the way to the bottom, it counts as a miss. If you get 10 misses, the game is over. The letters will fall faster every 30 seconds, up to their maximum speed.
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="gradient-text-blue text-transparent bg-clip-text text-2xl font-bold mb-2">FALLING WORDS</h3>
+                        <p class="text-stone-700">
+                            Type the word and press Enter/Return on your keyboard as it appears to make it vanish. You can correct your errors, or remove all letters, with your Backspace keyboard key. You can attack words in any order. If a word falls all theY to the bottom, it counts as a miss. If you get 10 misses, the game is over. The words will fall faster every 30 seconds, up to their maximum speed.
+                        </p>
+                    </div>
+
+                    <div>
+                        <h3 class="gradient-text-red-h text-transparent bg-clip-text text-2xl font-bold mb-2">TYPING SPEED TESTER</h3>
+                        <p class="text-stone-700">
+                            This is a standard typing test. You're not allowed to backspace or correct your errors in any way. Type only the highlighted letter, number, or symbol.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <button id="back-to-menu-btn-instr" class="w-full text-white font-semibold py-3 px-4 rounded-lg shadow-md transition-all duration-150 gradient-btn-red mt-6">
+                Back to Main Menu
+            </button>
+        </div>
+
+        <!-- Game Screen (Hidden by Default) -->
+        <div id="game-container" class="hidden">
+            <!-- Game Mode Title -->
+            <h2 id="game-mode-title" class="text-2xl font-bold text-center mb-2"></h2>
+            
+            <!-- Game Stats Header -->
+            <div id="stats-letters" class="hidden grid grid-cols-5 gap-2 text-center mb-2">
+                <div class="bg-stone-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-stone-700">Time</span>
+                    <span id="stat-time-letters" class="game-font text-2xl font-bold text-stone-900">0:00</span>
+                </div>
+                <div class="bg-green-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-green-700">Score</span>
+                    <span id="stat-score-letters" class="game-font text-2xl font-bold text-green-900">0</span>
+                </div>
+                <div class="bg-red-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-red-700">Missed</span>
+                    <span id="stat-misses-letters" class="game-font text-2xl font-bold text-red-900">0 / 10</span>
+                </div>
+                <div class="bg-sky-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-sky-700">Accuracy</span>
+                    <span id="stat-acc-letters" class="game-font text-2xl font-bold text-sky-900">100%</span>
+                </div>
+                <div class="bg-yellow-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-yellow-700">Fall Speed</span>
+                    <span id="stat-speed-letters" class="game-font text-2xl font-bold text-yellow-900">x1.0</span>
+                </div>
+            </div>
+
+            <div id="stats-words" class="hidden grid grid-cols-5 gap-2 text-center mb-2">
+                 <div class="bg-stone-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-stone-700">Time</span>
+                    <span id="stat-time-words" class="game-font text-2xl font-bold text-stone-900">0:00</span>
+                </div>
+                <div class="bg-blue-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-blue-700">Score</span>
+                    <span id="stat-score-words" class="game-font text-2xl font-bold text-blue-900">0</span>
+                </div>
+                <div class="bg-red-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-red-700">Missed</span>
+                    <span id="stat-misses-words" class="game-font text-2xl font-bold text-red-900">0 / 10</span>
+                </div>
+                <div class="bg-sky-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-sky-700">Accuracy</span>
+                    <span id="stat-acc-words" class="game-font text-2xl font-bold text-sky-900">100%</span>
+                </div>
+                <div class="bg-yellow-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-yellow-700">Fall Speed</span>
+                    <span id="stat-speed-words" class="game-font text-2xl font-bold text-yellow-900">x1.0</span>
+                </div>
+            </div>
+
+
+            <!-- Game Area -->
+            <div id="game-screen" class="relative w-full h-96 bg-stone-800 rounded-lg overflow-hidden shadow-inner border-4 border-stone-900">
+                <!-- Falling objects will be added here -->
+                <div id="fire-barrier"></div>
+                <div id="game-message" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-white text-3xl font-bold game-font" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.7);"></div>
+            </div>
+
+            <!-- Game Input Area -->
+            <div class="mt-2">
+                <input type="text" id="game-input" class="game-font w-full p-3 text-lg text-center rounded-lg border-2 border-stone-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-300" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                <button id="back-to-menu-btn" class="w-full text-white font-semibold py-3 px-4 rounded-lg shadow-md transition-all duration-150 gradient-btn-red mt-2">
+                    Back to Main Menu
+                </button>
+            </div>
+        </div>
+
+        <!-- Typing Speed Tester (Hidden by Default) -->
+        <div id="typing-test-container" class="hidden">
+            <!-- Test Mode Title -->
+            <h2 id="test-mode-title" class="text-2xl font-bold text-center mb-2 gradient-text-red-h text-transparent bg-clip-text">Typing Speed Tester</h2>
+
+            <!-- Test Stats Header -->
+            <div class="grid grid-cols-4 gap-2 text-center mb-2">
+                <div class="bg-red-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-red-700">Time Left</span>
+                    <span id="stat-time-test" class="game-font text-2xl font-bold text-red-900">0:00</span>
+                </div>
+                <div class="bg-blue-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-blue-700">WPM</span>
+                    <span id="stat-wpm-test" class="game-font text-2xl font-bold text-blue-900">0</span>
+                </div>
+                <div class="bg-green-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-green-700">Score</span>
+                    <span id="stat-score-test" class="game-font text-2xl font-bold text-green-900">0</span>
+                </div>
+                <div class="bg-sky-100 p-2 rounded-lg">
+                    <span class="block text-sm font-medium text-sky-700">Accuracy</span>
+                    <span id="stat-acc-test" class="game-font text-2xl font-bold text-sky-900">100%</span>
+                </div>
+            </div>
+
+            <!-- Typing Text Display Area -->
+            <div id="typing-text-display" tabindex="0">
+                <!-- Text spans will be injected here -->
+            </div>
+             
+             <!-- Back to Menu Button -->
+            <button id="back-to-menu-btn-test" class="w-full text-white font-semibold py-3 px-4 rounded-lg shadow-md transition-all duration-150 gradient-btn-red mt-2">
+                Back to Main Menu
+            </button>
+        </div>
+
+        <!-- Game Over Modal (Hidden by Default) -->
+        <div id="game-over-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+            <div class="bg-white p-6 rounded-lg shadow-2xl text-center w-full max-w-sm">
+                <h2 class="text-3xl font-bold mb-4 game-font">Game Over</h2>
+                <div class="space-y-2 mb-6 text-lg">
+                    <p>Final Score: <span id="final-score" class="font-bold text-xl">0</span></p>
+                    <p id="final-acc-container">Accuracy: <span id="final-acc" class="font-bold text-xl">100%</span></p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button id="play-again-btn" class="flex-1 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition-all duration-150 gradient-btn-green">
+                        Play Again?
+                    </button>
+                    <button id="main-menu-btn" class="flex-1 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition-all duration-150 gradient-btn-red">
+                        Main Menu
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Speed Test Results Modal (Hidden by Default) -->
+        <div id="test-results-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+            <div class="bg-white p-6 rounded-lg shadow-2xl text-center w-full max-w-sm">
+                <h2 class="text-3xl font-bold mb-4 game-font">Time's Up!</h2>
+                <div class="space-y-2 mb-6 text-lg">
+                    <p>Final Score: <span id="final-score-test" class="font-bold text-xl">0</span></p>
+                    <p>WPM: <span id="final-wpm-test" class="font-bold text-xl">0</span></p>
+                    <p>Accuracy: <span id="final-acc-test" class="font-bold text-xl">100%</span></p>
+                </div>
+                <div class="flex justify-center gap-4">
+                    <button id="test-again-btn" class="flex-1 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition-all duration-150 gradient-btn-green">
+                        Test Again?
+                    </button>
+                    <button id="main-menu-btn-test" class="flex-1 text-white font-semibold py-2 px-4 rounded-lg shadow-md transition-all duration-150 gradient-btn-red">
+                        Main Menu
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- DOM Elements ---
+            const mainMenu = document.getElementById('main-menu');
+            const gameContainer = document.getElementById('game-container');
+            const gameScreen = document.getElementById('game-screen');
+            const gameInput = document.getElementById('game-input');
+            const fireBarrier = document.getElementById('fire-barrier');
+            const gameOverModal = document.getElementById('game-over-modal');
+            const playAgainBtn = document.getElementById('play-again-btn');
+            const mainMenuBtn = document.getElementById('main-menu-btn');
+            const backToMenuBtn = document.getElementById('back-to-menu-btn');
+            const gameMessage = document.getElementById('game-message');
+            const gameModeTitle = document.getElementById('game-mode-title');
+
+            // Game Mode Buttons
+            const startLettersBtn = document.getElementById('start-letters-btn');
+            const startWordsBtn = document.getElementById('start-words-btn');
+
+            // Instructions Screen
+            const instructionsBtn = document.getElementById('instructions-btn');
+            const instructionsScreen = document.getElementById('instructions-screen');
+            const backToMenuBtnInstr = document.getElementById('back-to-menu-btn-instr');
+
+            // Game Stats
+            const statsLetters = document.getElementById('stats-letters');
+            const statTimeLetters = document.getElementById('stat-time-letters');
+            const statScoreLetters = document.getElementById('stat-score-letters');
+            const statMissesLetters = document.getElementById('stat-misses-letters');
+            const statAccLetters = document.getElementById('stat-acc-letters');
+            const statSpeedLetters = document.getElementById('stat-speed-letters');
+            
+            const statsWords = document.getElementById('stats-words');
+            const statTimeWords = document.getElementById('stat-time-words');
+            const statScoreWords = document.getElementById('stat-score-words');
+            const statMissesWords = document.getElementById('stat-misses-words');
+            const statAccWords = document.getElementById('stat-acc-words');
+            const statSpeedWords = document.getElementById('stat-speed-words');
+            
+            // Final Stats
+            const finalScore = document.getElementById('final-score');
+            const finalAccContainer = document.getElementById('final-acc-container');
+            const finalAcc = document.getElementById('final-acc');
+            
+            // High Score Displays
+            const hsScoreLetters = document.getElementById('hs-score-letters');
+            const hsAccLetters = document.getElementById('hs-acc-letters');
+            const hsScoreWords = document.getElementById('hs-score-words');
+            const hsAccWords = document.getElementById('hs-acc-words');
+            const hsScoreTest = document.getElementById('hs-score-test');
+            const hsWpmTest = document.getElementById('hs-wpm-test');
+            const hsAccTest = document.getElementById('hs-acc-test');
+            
+            // Speed Tester Elements
+            const startSpeedTestBtn = document.getElementById('start-speed-test-btn');
+            const speedTestOptions = document.getElementById('speed-test-options');
+            const cancelSpeedTestBtn = document.getElementById('cancel-speed-test-btn');
+            const typingTestContainer = document.getElementById('typing-test-container');
+            const testDisplay = document.getElementById('typing-text-display');
+            const testResultsModal = document.getElementById('test-results-modal');
+            const testAgainBtn = document.getElementById('test-again-btn');
+            const mainMenuBtnTest = document.getElementById('main-menu-btn-test');
+            const backToMenuBtnTest = document.getElementById('back-to-menu-btn-test');
+            const testModeTitle = document.getElementById('test-mode-title');
+            
+            // Speed Test Stats
+            const statTimeTest = document.getElementById('stat-time-test');
+            const statWpmTest = document.getElementById('stat-wpm-test');
+            const statScoreTest = document.getElementById('stat-score-test');
+            const statAccTest = document.getElementById('stat-acc-test');
+            
+            // Speed Test Final Stats
+            const finalScoreTest = document.getElementById('final-score-test');
+            const finalWpmTest = document.getElementById('final-wpm-test');
+            const finalAccTest = document.getElementById('final-acc-test');
+
+            // --- Game State Variables ---
+            let gameMode = 'letters'; // 'letters' or 'words'
+            let fallingObjects = [];
+            let gameInterval;
+            let spawnInterval;
+            let autoSpeedUpInterval; // Interval for automatic speed up
+            let score = 0;
+            let misses = 0;
+            let hits = 0;
+            let totalTyped = 0; // For accuracy
+            let totalErrors = 0; // For accuracy
+            let startTime = 0;
+            let bonusLevel = 0;
+            const MAX_BONUS_LEVEL = 5; // Max speed-up levels
+            let isPaused = false;
+            let gameLoopTimestamp = 0;
+            let gameTimerInterval; // For the play time clock
+            let currentFallSpeed = 1.0;
+
+            // --- Game Settings ---
+            let baseSpeed = 1; // pixels per frame
+            let baseSpawnRate = 2000; // ms
+
+            // --- Letter Mode Variables ---
+            let alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            let letterPool = [];
+            let letterFeedbackTimeout = null;
+            
+            // --- Word Mode Variables ---
+            const wordList = [
+                'the', 'be', 'to', 'of', 'and', 'a', 'in', 'that', 'have', 'I', 'it', 'for', 'not', 'on', 'with', 'he', 'as', 'you', 'do', 'at', 'this', 'but', 'his', 'by', 'from',
+                'they', 'we', 'say', 'her', 'she', 'or', 'an', 'will', 'my', 'one', 'all', 'would', 'there', 'their', 'what', 'so', 'up', 'out', 'if', 'about', 'who', 'get', 'which', 'go', 'me',
+                'when', 'make', 'can', 'like', 'time', 'no', 'just', 'him', 'know', 'take', 'person', 'into', 'year', 'your', 'good', 'some', 'could', 'them', 'see', 'other', 'than', 'then', 'now', 'look', 'only',
+                'come', 'its', 'over', 'think', 'also', 'back', 'after', 'use', 'two', 'how', 'our', 'work', 'first', 'well', 'way', 'even', 'new', 'want', 'because', 'any', 'these', 'give', 'day', 'most', 'us',
+                'code', 'game', 'type', 'fast', 'word', 'play', 'speed', 'test', 'quick', 'brown', 'fox', 'jump', 'lazy', 'dog', 'over', 'sky', 'blue', 'fire', 'fall', 'ship', 'star', 'moon',
+                'hello', 'world', 'react', 'space', 'pixel', 'arcade', 'retro', 'score', 'high', 'level', 'bonus', 'power', 'magic', 'quest', 'laser', 'alien', 'earth', 'water', 'light', 'sound',
+                'function', 'variable', 'string', 'number', 'boolean', 'array', 'object', 'class', 'interface', 'module', 'package', 'import', 'export', 'const', 'let', 'var', 'async', 'await',
+                'javascript', 'python', 'programming', 'challenge', 'keyboard', 'developer', 'software', 'engineer', 'algorithm', 'database', 'network', 'security', 'framework', 'library', 'component',
+                'invaders', 'armchair', 'sudoku', 'gradient', 'button', 'style', 'element', 'event', 'listener', 'callback', 'promise', 'error', 'debug', 'console', 'terminal',
+                'organization', 'performance', 'accessibility', 'internationalization', 'responsive', 'design', 'development', 'deployment', 'testing', 'automation', 'integration', 'continuous'
+            ];
+            
+            // --- Typing Speed Tester Variables ---
+            const paragraphs = [
+                "The quick brown fox jumps over the lazy dog. This sentence is famous because it contains all the letters of the alphabet. Typing it can be a good warm-up. Practice makes perfect, so keep typing every day. You will see your speed and accuracy improve over time. Don't forget to take breaks and stretch your fingers.",
+                "Programming is the process of creating a set of instructions that tell a computer how to perform a task. Developers use languages like Python, JavaScript, and Java to write code. It can be a challenging but rewarding field. Many programmers work in teams to build complex software. Debugging is a large part of the job.",
+                "The ocean is a vast body of saltwater that covers more than 70 percent of the Earth's surface. It is home to a diverse range of marine life, from microscopic plankton to the giant blue whale. Ocean currents regulate global climate and weather patterns. Protecting our oceans from pollution is a critical task for humanity.",
+                "A marathon is a long-distance running race with an official distance of 42.195 kilometers. Most runners train for months to prepare for the event. It requires significant physical and mental endurance. Completing a marathon is a major accomplishment for many people. The world record is just over two hours.",
+                "The sun is the star at the center of our solar system. It is a nearly perfect sphere of hot plasma, with a diameter of about 1.39 million kilometers. Its gravity holds the solar system together. The sun's energy supports almost all life on Earth through photosynthesis. Never look directly at the sun without protection.",
+                "To become a great chef, one must master the basic techniques. These include knife skills, understanding heat, and learning flavor profiles. Sautéing, roasting, and braising are all fundamental methods. Fresh ingredients are the key to delicious food. Plating and presentation are also important for the dining experience.",
+                "History is the study of the past. Historians use primary sources like letters, documents, and artifacts to understand past events. Studying history helps us understand the present and make better decisions for the future. It is a fascinating subject with endless stories to uncover. Context is key to interpretation.",
+                "Music is a universal language that can evoke a wide range of emotions. From classical to hip-hop, there is a genre for everyone. Learning to play an instrument, like the piano or guitar, can be a rewarding hobby. Concerts and live performances offer a unique and shared experience for audiences.",
+                "Space exploration has always captured the human imagination. The launch of Sputnik 1 in 1957 marked the beginning of the space age. The Apollo 11 mission landed the first humans on the moon in 1969. Today, rovers are exploring Mars, and telescopes like Hubble and Webb show us distant galaxies.",
+                "Good design is more than just aesthetics. It is about solving problems and creating intuitive, functional, and enjoyable experiences for users. Principles like balance, contrast, and hierarchy guide the design process. User research is crucial to understanding the needs of the audience. Simplicity is often the ultimate goal.",
+                "The public library is a cornerstone of any community. It provides free access to books, internet, and other resources. Libraries offer programs for all ages, from children's story time to adult literacy classes. They are a quiet place to study, work, or simply relax and read a good book. Support your local library.",
+                "Learning a new language opens up a world of new opportunities. It can improve your career prospects and make traveling more enriching. Methods like immersion, classes, and language apps can all be effective. Consistency is the most important part of the learning process. Don't be afraid to make mistakes."
+            ];
+            let testParagraphs = "";
+            let testTimer;
+            let testTimeLimit = 0;
+            let testStartTime = 0;
+            let testCurrentIndex = 0;
+            let testTotalChars = 0;
+            let testTotalErrors = 0;
+            let testLastWPMTime = 0;
+
+            // --- Event Listeners ---
+            startLettersBtn.addEventListener('click', () => startGame('letters'));
+            startWordsBtn.addEventListener('click', () => startGame('words'));
+            playAgainBtn.addEventListener('click', () => {
+                gameOverModal.classList.add('hidden');
+                startGame(gameMode);
+            });
+            mainMenuBtn.addEventListener('click', showMainMenu);
+            backToMenuBtn.addEventListener('click', showMainMenu);
+            backToMenuBtnTest.addEventListener('click', showMainMenu);
+            
+            // Instructions Listeners
+            instructionsBtn.addEventListener('click', () => {
+                mainMenu.classList.add('hidden');
+                instructionsScreen.classList.remove('hidden');
+            });
+            backToMenuBtnInstr.addEventListener('click', showMainMenu);
+
+            // Speed Test Button Listeners
+            startSpeedTestBtn.addEventListener('click', () => {
+                speedTestOptions.classList.remove('hidden');
+                startSpeedTestBtn.classList.add('hidden');
+            });
+            cancelSpeedTestBtn.addEventListener('click', () => {
+                speedTestOptions.classList.add('hidden');
+                startSpeedTestBtn.classList.remove('hidden');
+            });
+            document.querySelectorAll('.speed-test-time-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const time = parseInt(e.target.dataset.time);
+                    startTypingTest(time);
+                });
+            });
+            testAgainBtn.addEventListener('click', () => {
+                testResultsModal.classList.add('hidden');
+                startTypingTest(testTimeLimit);
+            });
+            mainMenuBtnTest.addEventListener('click', showMainMenu);
+            
+            testDisplay.addEventListener('keydown', handleTestKeyDown);
+
+            // --- Main Game Functions ---
+
+            function showMainMenu() {
+                // Stop all game loops
+                clearInterval(gameInterval);
+                clearInterval(spawnInterval);
+                clearInterval(testTimer);
+                clearInterval(gameTimerInterval); // Stop play time timer
+                clearInterval(autoSpeedUpInterval); // Stop speed up timer
+                gameInterval = null; // Important for RAF
+                
+                // Hide all screens
+                gameContainer.classList.add('hidden');
+                gameOverModal.classList.add('hidden');
+                typingTestContainer.classList.add('hidden');
+                testResultsModal.classList.add('hidden');
+                speedTestOptions.classList.add('hidden');
+                instructionsScreen.classList.add('hidden');
+                
+                // Show main menu
+                mainMenu.classList.remove('hidden');
+                startSpeedTestBtn.classList.remove('hidden');
+
+                // Clear any lingering game objects
+                gameScreen.innerHTML = '';
+                // Add fire barrier back for next game
+                const fire = document.createElement('div');
+                fire.id = 'fire-barrier';
+                gameScreen.appendChild(fire);
+
+                // Load high scores to refresh
+                loadHighScores();
+            }
+
+            function startGame(mode) {
+                // Hide menu, show game
+                mainMenu.classList.add('hidden');
+                gameContainer.classList.remove('hidden');
+                
+                // Clear old game
+                fallingObjects = [];
+                gameScreen.querySelectorAll('.falling-letter, .falling-word, .falling-rock').forEach(el => el.remove());
+
+                // Set game mode
+                gameMode = mode;
+                isPaused = false;
+                gameLoopTimestamp = 0;
+
+                // Show correct stats panel
+                if (gameMode === 'letters') {
+                    gameModeTitle.textContent = 'Falling Letters';
+                    gameModeTitle.className = 'text-2xl font-bold text-center mb-2 gradient-text-green text-transparent bg-clip-text';
+                    statsLetters.classList.remove('hidden');
+                    statsWords.classList.add('hidden');
+                    finalAccContainer.textContent = "Accuracy:"; // Reset text
+                    fillLetterPool();
+                } else {
+                    gameModeTitle.textContent = 'Falling Words';
+                    gameModeTitle.className = 'text-2xl font-bold text-center mb-2 gradient-text-blue text-transparent bg-clip-text';
+                    statsLetters.classList.add('hidden');
+                    statsWords.classList.remove('hidden');
+                    finalAccContainer.textContent = "Accuracy:"; // Reset text
+                }
+
+                // Reset stats
+                score = 0;
+                misses = 0;
+                hits = 0;
+                totalTyped = 0; 
+                totalErrors = 0;
+                bonusLevel = 0;
+                currentFallSpeed = 1.0;
+                startTime = Date.now();
+                updateStats(); // Also resets play time timer
+
+                // Reset and focus input
+                gameInput.value = '';
+                gameInput.focus();
+
+                // Add event listener for the game
+                // We remove/add to ensure it's not duplicated
+                gameInput.removeEventListener('keydown', handleInvadersWordsKeyDown);
+                gameInput.removeEventListener('keydown', handleInvadersLettersKeyDown); 
+
+                if (gameMode === 'letters') {
+                    gameInput.addEventListener('keydown', handleInvadersLettersKeyDown);
+                    gameInput.maxLength = 1;
+                } else { // words
+                    gameInput.addEventListener('keydown', handleInvadersWordsKeyDown);
+                    gameInput.maxLength = 50;
+                }
+
+                // Start game loops
+                gameInterval = requestAnimationFrame(gameLoop);
+                spawnInterval = setInterval(spawnObject, baseSpawnRate);
+                
+                // Start play time timer
+                clearInterval(gameTimerInterval);
+                gameTimerInterval = setInterval(updatePlayTime, 1000);
+
+                // Start NEW auto speed-up timer
+                clearInterval(autoSpeedUpInterval); // Clear any old one
+                autoSpeedUpInterval = setInterval(autoSpeedUp, 30000); // 30 seconds
+
+                showGameMessage(gameMode === 'letters' ? 'Type the letters!' : 'Type the words!', 2000);
+            }
+
+            function endGame() {
+                // Stop game loops
+                clearInterval(spawnInterval);
+                clearInterval(gameTimerInterval); // Stop play time timer
+                clearInterval(autoSpeedUpInterval); // Stop speed up timer
+                gameInterval = null; // This stops the RAF loop
+                
+                isPaused = true;
+                
+                // Show game over modal
+                finalScore.textContent = score;
+                finalAcc.textContent = `${calculateAccuracy()}%`;
+                
+                gameOverModal.classList.remove('hidden');
+
+                // Save high scores
+                saveHighScores();
+            }
+
+            function gameLoop(timestamp) {
+                if (isPaused || !gameInterval) return; // Stop if paused or game ended
+                
+                // Calculate delta time
+                if (!gameLoopTimestamp) gameLoopTimestamp = timestamp;
+                const deltaTime = (timestamp - gameLoopTimestamp) / (16.67); // Normalize to 60 FPS
+                gameLoopTimestamp = timestamp;
+                
+                // Adaptive Speed
+                // Bonus level provides a stacking speed boost
+                const bonusSpeed = (baseSpeed * 0.25 * bonusLevel); 
+                
+                currentFallSpeed = (baseSpeed + bonusSpeed);
+                const speed = currentFallSpeed * deltaTime;
+                
+                // Update object positions
+                for (let i = fallingObjects.length - 1; i >= 0; i--) {
+                    const obj = fallingObjects[i];
+                    obj.y += speed;
+                    obj.element.style.top = `${obj.y}px`;
+
+                    // Check if object hit the bottom
+                    if (obj.y + obj.element.offsetHeight > gameScreen.offsetHeight) {
+                        gameScreen.removeChild(obj.element);
+                        fallingObjects.splice(i, 1);
+                        
+                        // Only count non-rocks as a miss
+                        if (obj.type !== 'rock') {
+                            misses++;
+                            
+                            // BUG FIX: Count miss as an error for accuracy
+                            totalErrors++; // This was missing
+                            totalTyped++;  // A miss is an "attempt"
+                            // END BUG FIX
+
+                            updateStats();
+                            if (misses >= 10) {
+                                endGame();
+                                return; // Stop the loop
+                            }
+                        }
+                    }
+                }
+                
+                // Update speed display
+                if (gameMode === 'letters') {
+                    statSpeedLetters.textContent = `x${currentFallSpeed.toFixed(1)}`;
+                } else {
+                    statSpeedWords.textContent = `x${currentFallSpeed.toFixed(1)}`;
+                }
+
+                // Continue loop
+                gameInterval = requestAnimationFrame(gameLoop);
+            }
+            
+            // --- NEW Simplified Speed-Up Function ---
+            function autoSpeedUp() {
+                if (isPaused || !gameInterval) return; // Don't speed up if game isn't active
+
+                // Check if we've reached max speed
+                if (bonusLevel >= MAX_BONUS_LEVEL) {
+                    clearInterval(autoSpeedUpInterval); // Max speed reached
+                    return;
+                }
+
+                bonusLevel++;
+                showGameMessage(`Speed Up 0${bonusLevel}`, 1500);
+
+                // Also increase spawn rate
+                clearInterval(spawnInterval);
+                const bonusSpawn = (baseSpawnRate * 0.15 * bonusLevel); // 15% faster per level
+                const newSpawnRate = Math.max(500, baseSpawnRate - bonusSpawn); // 500ms min
+                spawnInterval = setInterval(spawnObject, newSpawnRate);
+            }
+            
+            function fillLetterPool() {
+                letterPool = [];
+                const shuffled = alphabet.split('').sort(() => 0.5 - Math.random());
+                letterPool = shuffled;
+            }
+
+            function spawnObject() {
+                if (isPaused) return;
+
+                const obj = {};
+                obj.element = document.createElement('div');
+                
+                if (gameMode === 'letters') {
+                    // Get next letter from pool
+                    if (letterPool.length === 0) {
+                        fillLetterPool();
+                    }
+                    obj.text = letterPool.pop();
+                    obj.type = 'letter';
+                    obj.element.className = 'falling-letter';
+                    obj.element.textContent = obj.text;
+                    
+                    // Spawn 1-3 rocks as distractors
+                    const rockCount = Math.floor(Math.random() * 3) + 1;
+                    for (let i = 0; i < rockCount; i++) {
+                        spawnRock();
+                    }
+
+                } else { // words
+                    obj.text = wordList[Math.floor(Math.random() * wordList.length)];
+                    obj.type = 'word';
+                    obj.element.className = 'falling-word';
+                    obj.element.textContent = obj.text;
+                }
+                
+                // Set position
+                const rect = gameScreen.getBoundingClientRect();
+                // Estimate width
+                const objWidth = (obj.text.length * (gameMode === 'letters' ? 18 : 10)) + 16;
+                obj.x = Math.random() * (rect.width - objWidth);
+                if (obj.x < 0) obj.x = 0; // Ensure it's not off-screen left
+                
+                obj.y = 0;
+                obj.element.style.left = `${obj.x}px`;
+                obj.element.style.top = `0px`;
+
+                gameScreen.appendChild(obj.element);
+                fallingObjects.push(obj);
+            }
+            
+            function spawnRock() {
+                const rock = {};
+                rock.element = document.createElement('div');
+                rock.text = '◆';
+                rock.type = 'rock';
+                rock.element.className = 'falling-rock';
+                rock.element.textContent = rock.text;
+
+                const rect = gameScreen.getBoundingClientRect();
+                rock.x = Math.random() * (rect.width - 20); // 20px approx width
+                if (rock.x < 0) rock.x = 0;
+                
+                rock.y = 0;
+                rock.element.style.left = `${rock.x}px`;
+                rock.element.style.top = `0px`;
+
+                gameScreen.appendChild(rock.element);
+                fallingObjects.push(rock);
+            }
+
+            // New, more responsive keydown handler for letters
+            function handleInvadersLettersKeyDown(e) {
+                const key = e.key.toUpperCase();
+
+                if (key.length === 1 && key >= 'A' && key <= 'Z') {
+                    e.preventDefault();
+                    
+                    // Show feedback
+                    clearTimeout(letterFeedbackTimeout);
+                    gameInput.value = key;
+                    
+                    // Set a timeout to clear *only if* the user stops typing
+                    letterFeedbackTimeout = setTimeout(() => {
+                        gameInput.value = '';
+                    }, 150); // Clear after 150ms of inactivity
+
+                    totalTyped++; // Count this attempt
+
+                    // Find the lowest falling letter
+                    let target = null;
+                    let targetIndex = -1;
+                    let lowestY = -1;
+
+                    for (let i = 0; i < fallingObjects.length; i++) {
+                        const obj = fallingObjects[i];
+                        if (obj.text === key) {
+                            if (obj.y > lowestY) {
+                                lowestY = obj.y;
+                                target = obj;
+                                targetIndex = i;
+                            }
+                        }
+                    }
+
+                    if (target) {
+                        // Hit!
+                        gameScreen.removeChild(target.element);
+                        fallingObjects.splice(targetIndex, 1);
+                        score += 10;
+                        hits++;
+                    } else {
+                        // Miss! Typed a letter not on screen
+                        misses++;
+                        totalErrors++;
+                        if (misses >= 10) {
+                            endGame();
+                        }
+                    }
+                    updateStats();
+                } else if (['BACKSPACE', 'DELETE', 'ARROWLEFT', 'ARROWRIGHT', 'TAB'].includes(e.code.toUpperCase())) {
+                     e.preventDefault(); // Don't allow navigation
+                }
+            }
+            
+            function handleInvadersWordsKeyDown(e) {
+                // This is for "Falling Words" mode
+                if (e.key === 'Enter') {
+                    const typedWord = gameInput.value.trim();
+                    if (typedWord.length === 0) return;
+                    
+                    totalTyped++; // An "Enter" is an attempt
+
+                    // Find matching word
+                    let target = null;
+                    let targetIndex = -1;
+                    let lowestY = -1;
+
+                    for (let i = 0; i < fallingObjects.length; i++) {
+                        const obj = fallingObjects[i];
+                        if (obj.text === typedWord) {
+                            if (obj.y > lowestY) {
+                                lowestY = obj.y;
+                                target = obj;
+                                targetIndex = i;
+                            }
+                        }
+                    }
+
+                    if (target) {
+                        // Hit!
+                        gameScreen.removeChild(target.element);
+                        fallingObjects.splice(targetIndex, 1);
+                        score += target.text.length * 10;
+                        hits++;
+                    } else {
+                        // Miss!
+                        misses++;
+                        totalErrors++; // A wrong "Enter" is an error
+                        if (misses >= 10) {
+                            endGame();
+                        }
+                    }
+                    
+                    gameInput.value = ''; // Clear input
+                    updateStats();
+                }
+            }
+            
+            function formatTime(ms) {
+                const totalSeconds = Math.floor(ms / 1000);
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = totalSeconds % 60;
+                return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }
+            
+            function updatePlayTime() {
+                const timeElapsed = Date.now() - startTime;
+                const formattedTime = formatTime(timeElapsed);
+                if (gameMode === 'letters') {
+                    statTimeLetters.textContent = formattedTime;
+                } else {
+                    statTimeWords.textContent = formattedTime;
+                }
+            }
+
+            function updateStats() {
+                const currentAccuracy = calculateAccuracy();
+                if (gameMode === 'letters') {
+                    statScoreLetters.textContent = score;
+                    statMissesLetters.textContent = `${misses} / 10`;
+                    statAccLetters.textContent = `${currentAccuracy}%`;
+                    updatePlayTime(); // Also update time
+                } else {
+                    statScoreWords.textContent = score;
+                    statMissesWords.textContent = `${misses} / 10`;
+                    statAccWords.textContent = `${currentAccuracy}%`;
+                    updatePlayTime(); // Also update time
+                }
+            }
+            
+            function calculateAccuracy() {
+                if (totalTyped === 0) return 100;
+                const acc = Math.floor(((totalTyped - totalErrors) / totalTyped) * 100);
+                return Math.max(0, acc); // Don't go below 0
+            }
+
+            function showGameMessage(msg, duration) {
+                gameMessage.textContent = msg;
+                gameMessage.classList.remove('hidden');
+                setTimeout(() => {
+                    gameMessage.textContent = '';
+                    gameMessage.classList.add('hidden');
+                }, duration);
+            }
+            
+            // --- Typing Speed Tester Functions ---
+            
+            function startTypingTest(timeInSeconds) {
+                // Hide menu, show test
+                mainMenu.classList.add('hidden');
+                speedTestOptions.classList.add('hidden');
+                typingTestContainer.classList.remove('hidden');
+                testModeTitle.className = 'text-2xl font-bold text-center mb-2 gradient-text-red-h text-transparent bg-clip-text';
+
+                // Set up test
+                testTimeLimit = timeInSeconds;
+                testCurrentIndex = 0;
+                testTotalChars = 0;
+                testTotalErrors = 0;
+                testStartTime = Date.now();
+                testLastWPMTime = Date.now();
+                score = 0; // Reset score for test
+                
+                // Load paragraphs based on time
+                let paragraphsToLoad = 3; // 30s
+                if (timeInSeconds === 60) paragraphsToLoad = 6;
+                else if (timeInSeconds === 90) paragraphsToLoad = 9;
+                else if (timeInSeconds === 120) paragraphsToLoad = 12;
+                else if (timeInSeconds === 150) paragraphsToLoad = 15;
+                
+                testParagraphs = "";
+                let availableParas = [...paragraphs].sort(() => 0.5 - Math.random());
+                for (let i = 0; i < paragraphsToLoad; i++) {
+                    if(availableParas.length === 0) {
+                         // Refill if we run out
+                        availableParas = [...paragraphs].sort(() => 0.5 - Math.random());
+                    }
+                    testParagraphs += availableParas.pop() + " "; // Add space between paras
+                }
+
+                // Render paragraphs
+                testDisplay.innerHTML = '';
+                testParagraphs.split('').forEach(char => {
+                    const span = document.createElement('span');
+                    span.textContent = char;
+                    testDisplay.appendChild(span);
+                });
+                
+                // Mark first char
+                if (testDisplay.children.length > 0) {
+                    testDisplay.children[0].classList.add('char-current');
+                }
+                
+                // Reset stats
+                updateTestStats(true);
+                testDisplay.focus();
+                
+                // Start timer
+                clearInterval(testTimer);
+                testTimer = setInterval(updateTestTimer, 1000);
+            }
+            
+            function updateTestTimer() {
+                const now = Date.now();
+                const timeElapsed = Math.floor((now - testStartTime) / 1000);
+                const timeLeft = testTimeLimit - timeElapsed;
+                
+                // Format time
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                statTimeTest.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                
+                // Update WPM every 2 seconds
+                if (now - testLastWPMTime > 2000) {
+                    updateTestStats(false); // Don't reset, just update WPM
+                    testLastWPMTime = now;
+                }
+                
+                // End test
+                if (timeLeft <= 0) {
+                    clearInterval(testTimer);
+                    endTypingTest();
+                }
+            }
+            
+            function handleTestKeyDown(e) {
+                e.preventDefault(); // Stop default behavior
+                
+                // Stop if test is over
+                if (testCurrentIndex >= testParagraphs.length || testTimer === null) return;
+                
+                const key = e.key;
+                
+                // Disable keys
+                if (['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab'].includes(key)) {
+                    return;
+                }
+                
+                const charSpan = testDisplay.children[testCurrentIndex];
+                const expectedChar = charSpan.textContent;
+                
+                if (key.length === 1) { // It's a typable character
+                    testTotalChars++;
+                    if (key === expectedChar) {
+                        charSpan.classList.remove('char-current');
+                        charSpan.classList.add('char-correct');
+                        score += 1;
+                    } else {
+                        charSpan.classList.remove('char-current');
+                        charSpan.classList.add('char-incorrect');
+                        testTotalErrors++;
+                        score -= 1;
+                    }
+                    
+                    // Move to next char
+                    testCurrentIndex++;
+                    if (testCurrentIndex < testParagraphs.length) {
+                        testDisplay.children[testCurrentIndex].classList.add('char-current');
+                        // Scroll into view
+                        testDisplay.children[testCurrentIndex].scrollIntoView({ behavior: 'smooth', block: 'center' }); // Use 'center'
+                    } else {
+                        // Reached end of text, just end the test early
+                        clearInterval(testTimer);
+                        endTypingTest();
+                    }
+                    
+                    updateTestStats(false);
+                }
+            }
+            
+            function updateTestStats(isReset) {
+                if (isReset) {
+                    statScoreTest.textContent = '0';
+                    statWpmTest.textContent = '0';
+                    statAccTest.textContent = '100%';
+                    statTimeTest.textContent = `${Math.floor(testTimeLimit / 60)}:${(testTimeLimit % 60).toString().padStart(2, '0')}`;
+                    return;
+                }
+                
+                // Calculate WPM
+                const timeElapsedMin = (Date.now() - testStartTime) / 60000;
+                // (Total Chars / 5) / time
+                const wpm = (timeElapsedMin > 0) ? Math.floor(((testTotalChars - testTotalErrors) / 5) / timeElapsedMin) : 0;
+                
+                // Calculate Accuracy
+                const acc = (testTotalChars > 0) ? Math.floor(((testTotalChars - testTotalErrors) / testTotalChars) * 100) : 100;
+                
+                statScoreTest.textContent = Math.max(0, score);
+                statWpmTest.textContent = Math.max(0, wpm);
+                statAccTest.textContent = `${Math.max(0, acc)}%`;
+            }
+            
+            function endTypingTest() {
+                clearInterval(testTimer); // Ensure timer is stopped
+                testTimer = null; // Prevent further key presses
+                
+                // Get final stats
+                const finalWPM = parseInt(statWpmTest.textContent);
+                const finalScore = Math.max(0, score);
+                const finalAcc = parseInt(statAccTest.textContent);
+                
+                // Show results modal
+                finalScoreTest.textContent = finalScore;
+                finalWpmTest.textContent = finalWPM;
+                finalAccTest.textContent = `${finalAcc}%`;
+                testResultsModal.classList.remove('hidden');
+                
+                // Save high scores
+                saveHighScores('test', finalScore, finalWPM, finalAcc);
+            }
+
+            // --- High Score Functions ---
+
+            function loadHighScores() {
+                try {
+                    // Falling Letters
+                    hsScoreLetters.textContent = localStorage.getItem('highScoreLetters') || '0';
+                    hsAccLetters.textContent = `${localStorage.getItem('highAccLetters') || '0'}%`;
+                    
+                    // Falling Words
+                    hsScoreWords.textContent = localStorage.getItem('highScoreWords') || '0';
+                    hsAccWords.textContent = `${localStorage.getItem('highAccWords') || '0'}%`;
+                    
+                    // Speed Tester
+                    hsScoreTest.textContent = localStorage.getItem('hsScoreTest') || '0';
+                    hsWpmTest.textContent = localStorage.getItem('hsWpmTest') || '0';
+                    hsAccTest.textContent = `${localStorage.getItem('hsAccTest') || '0'}%`;
+                } catch (e) {
+                    console.error("Could not load high scores from localStorage:", e);
+                }
+            }
+
+            function saveHighScores(modeOverride = null, testScore = 0, testWPM = 0, testAcc = 0) {
+                const modeToSave = modeOverride || gameMode;
+                
+                try {
+                    const currentAccuracy = calculateAccuracy();
+                    
+                    if (modeToSave === 'letters') {
+                        // Save Score
+                        const hsScore = parseInt(localStorage.getItem('highScoreLetters') || '0');
+                        if (score > hsScore) {
+                            localStorage.setItem('highScoreLetters', score);
+                            hsScoreLetters.textContent = score;
+                        }
+                        // Save Accuracy
+                        const hsAcc = parseInt(localStorage.getItem('highAccLetters') || '0');
+                        if (currentAccuracy > hsAcc) {
+                            localStorage.setItem('highAccLetters', currentAccuracy);
+                            hsAccLetters.textContent = `${currentAccuracy}%`;
+                        }
+                    } else if (modeToSave === 'words') {
+                        // Save Score
+                        const hsScore = parseInt(localStorage.getItem('highScoreWords') || '0');
+                        if (score > hsScore) {
+                            localStorage.setItem('highScoreWords', score);
+                            hsScoreWords.textContent = score;
+                        }
+                        // Save Accuracy
+                        const hsAcc = parseInt(localStorage.getItem('highAccWords') || '0');
+                        if (currentAccuracy > hsAcc) {
+                            localStorage.setItem('highAccWords', currentAccuracy);
+                            hsAccWords.textContent = `${currentAccuracy}%`;
+                        }
+                    } else if (modeToSave === 'test') {
+                        // Save Score
+                        const hsScore = parseInt(localStorage.getItem('hsScoreTest') || '0');
+                        if (testScore > hsScore) {
+                            localStorage.setItem('hsScoreTest', testScore);
+                            hsScoreTest.textContent = testScore;
+                        }
+                        // Save WPM
+                        const hsWPM = parseInt(localStorage.getItem('hsWpmTest') || '0');
+                        if (testWPM > hsWPM) {
+                            localStorage.setItem('hsWpmTest', testWPM);
+                             hsWpmTest.textContent = testWPM;
+                        }
+                        // Save Accuracy
+                        const hsAcc = parseInt(localStorage.getItem('hsAccTest') || '0');
+                        if (testAcc > hsAcc) {
+                            localStorage.setItem('hsAccTest', testAcc);
+                            hsAccTest.textContent = `${testAcc}%`;
+                        }
+                    }
+                } catch (e) {
+                    console.error("Could not save high scores to localStorage:", e);
+                }
+            }
+
+            // --- Initial Load ---
+            showMainMenu();
+            
+        });
+    </script>
+</body>
+</html>
